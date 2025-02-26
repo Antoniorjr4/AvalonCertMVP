@@ -1,0 +1,93 @@
+Listagem de caminhos de pasta
+O n£mero de s‚rie do volume ‚ 000000EF 1235:8FE6
+D:\PROJETOS\AVALONCERT\SRC
++---app
+|       favicon.ico
+|       globals.css
+|       layout.tsx
+|       page.tsx
+|       providers.tsx
+|       
++---components
+|   +---certificate
+|   |   \---success
+|   |           CertificateQRCode.tsx
+|   |           CertificateSuccess.tsx
+|   |           
+|   +---dashboard
+|   |       CertificatesChart.tsx
+|   |       CertificateTypesPie.tsx
+|   |       DashboardCharts.tsx
+|   |       DashboardView.tsx
+|   |       EnhancedDashboard.tsx
+|   |       RecentCertificates.tsx
+|   |       RechartsDirectTest.tsx
+|   |       SimpleSvgTest.tsx
+|   |       StatsCard.tsx
+|   |       TestCharts.tsx
+|   |       
+|   +---history
+|   |       HistoryView.tsx
+|   |       
+|   +---issue
+|   |       BatchIssue.tsx
+|   |       CertificatePreview.tsx
+|   |       IndividualIssue.tsx
+|   |       IssueView.tsx
+|   |       TemplateSelector.tsx
+|   |       
+|   +---shared
+|   |       CertificateSuccess.tsx
+|   |       QRCodeSection.tsx
+|   |       SocialShare.tsx
+|   |       
+|   +---ui
+|   |       alert.tsx
+|   |       button.tsx
+|   |       card.tsx
+|   |       checkbox.tsx
+|   |       dialog.tsx
+|   |       input.tsx
+|   |       label.tsx
+|   |       radio-group.tsx
+|   |       select.tsx
+|   |       switch.tsx
+|   |       table.tsx
+|   |       tabs.tsx
+|   |       textarea.tsx
+|   |       toast.tsx
+|   |       use-toast.tsx
+|   |       
+|   \---verify
+|           ManualComparison.tsx
+|           PhotoVerification.tsx
+|           QrScanner.tsx
+|           VerifyView.tsx
+|           
++---context
++---contracts
++---hooks
+|       useContract.ts
+|       useDashboardData.ts
+|       
++---lib
+|   +---ai
+|   |       mistral-service.ts
+|   |       
+|   +---blockchain
+|   |       contract-manager.ts
+|   |       contract.ts
+|   |       
+|   +---services
+|   |       certificate-service.ts
+|   |       
+|   \---utils
+|           excel.ts
+|           utils.ts
+|           
++---styles
+\---types
+        certificate.ts
+        ethereum.d.ts
+        index.ts
+        
