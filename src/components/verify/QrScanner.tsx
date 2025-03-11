@@ -1,7 +1,7 @@
 // src/components/verify/QrScanner.tsx
 import { useEffect, useRef, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
-import { Button } from '../ui/button';
+import { Button } from '../ui/Button';
 
 interface QrScannerProps {
   onResult: (decodedText: string) => void;

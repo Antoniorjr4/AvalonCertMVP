@@ -1,24 +1,266 @@
-/* Tailwind directives */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Custom CSS Variables */
-:root {
-  --background: #ffffff;
-  --foreground: #020817;
-  --primary: #0f172a;
-  --primary-foreground: #f8fafc;
-  --border: #e2e8f0;
-}
 
-/* Base styles */
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  overflow-x: hidden;
+  color: white;
 }
 
-/* Utility classes */
-.border-base {
-  border-color: var(--border);
+@layer base {
+  :root {
+    --background: hsl(0, 0%, 0%);
+    --background-linear: linear-gradient(to bottom, rgba(48, 20, 93, 0.08) 0%, rgba(53, 17, 77, 0.47) 78%, rgba(53, 17, 77, 0.03) 100%);
+    /* --foreground: 0 0% 3.9%; */
+    --card: linear-gradient(to bottom, #3F2679 0%, #1D1137 31%, #000000 100%);
+    /* --card-foreground: 0 0% 3.9%; */
+    --muted-foreground: 126 0% 38%;
+    --popover: 203 47% 99%;
+    --muted: 126 0% 38%;
+    --popover-foreground: 203 62% 1%;
+    --muted-foreground: 173 0% 38%;
+    /* --popover-foreground: 0 0% 3.9%; */
+    --primary: 0 0% 100%;
+    /* --primary-foreground: 0 0% 98%; */
+    --secondary: hsl(0, 0%, 69%);
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    /* --secondary-foreground: 0 0% 9%; */
+    --tertiary: hsl(0, 2%, 63%);
+    --spotlight: hsl(0, 4%, 77%);
+    --button: #7156eb;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --screen-padding: 81px;
+    --effect-blur: blur(300px);
+    --login-bg: hsla(276, 56%, 39%, 0.2);
+    --border: hsla(0, 0%, 100%, 0.1);
+    --border-bright: hsla(0, 0%, 100%, 0.3);
+    --nav-bg: rgba(25, 9, 37, 0.655);
+    --radius: 0.5rem;
+    --navHeight: 65px;
+    --invert: 1;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --invert: 1;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+.space {
+  font-family: var(--font-space);
+}
+
+.active {
+  color: hsl(var(--primary)) !important;
+}
+
+.blurCircle {
+  animation: cardRotate 8s linear infinite;
+}
+
+@keyframes cardRotate {
+  0% {
+    transform: scalex(1) rotate(0deg);
+  }
+
+  50% {
+    transform: scalex(2) skew(12deg);
+  }
+
+  100% {
+    transform: scalex(1) rotate(360deg);
+  }
+
+}
+
+.playfair {
+
+  font-family: var(--playfair);
+}
+
+.bgBlur::after {
+  animation: cardRotate 7s linear infinite;
+}
+
+.bgCard {
+  background: linear-gradient(to bottom, #3F2679 0%, #1D1137 31%, #000000 100%);
+}
+
+.bgGradient {
+  background: linear-gradient(180deg, #0a0a0a 0%, #090909 19.8%, #000000 59.1%, #0d0d0d 100%);
+  ;
+}
+
+.navClip {
+  transition: all .2s ease-in-out;
+  max-height: var(--navHeight);
+  clip-path: inset(0 0 calc(100% - var(--navHeight)) 0);
+}
+
+header:has(#chk:checked) .navClip {
+  --navHeight: 95vh;
+}
+
+header:has(#chk:checked) .mobnav {
+  visibility: visible;
+  opacity: 1;
+}
+
+header:has(#chk:checked) .navClip svg rect:first-of-type {
+  transform: rotate(45deg);
+}
+
+header:has(#chk:checked) .navClip svg rect:last-of-type {
+  transform: rotate(-45deg);
+}
+
+body[data-scroll-locked] {
+  overflow: hidden !important;
+  overscroll-behavior: contain;
+  position: relative !important;
+  padding-left: 0px;
+  padding-top: 0px;
+  padding-right: 0px;
+  margin-top: 0;
+  margin-left: 0;
+  touch-action: none;
+  margin-right: 17px !important;
+}
+
+.gridOne {
+  grid-area: 1/1;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+.notfoundgradient {
+  background: #6C6C6C;
+  background: linear-gradient(to top, #6c6c6c 0%, #FFFFFF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+}
+
+
+body {
+  --sb-track-color: #000000;
+  --sb-thumb-color: #272727;
+  --sb-size: 5px;
+}
+
+.customScroll::-webkit-scrollbar {
+  width: var(--sb-size)
+}
+
+.customScroll::-webkit-scrollbar-track {
+  background: var(--sb-track-color);
+  border-radius: 10px;
+}
+
+.customScroll::-webkit-scrollbar-thumb {
+  background: var(--sb-thumb-color);
+  border-radius: 10px;
+
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .customScroll {
+    scrollbar-color: var(--sb-thumb-color) var(--sb-track-color);
+  }
+}
+
+
+
+@layer base {
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+::-webkit-calendar-picker-indicator {
+  filter: invert(var(--invert));
+}
+
+#qr-scanner {
+  border: none !important;
+}
+
+#qr-scanner img {
+  margin-inline: auto;
+  @apply invert sepia hue-rotate-180 saturate-200;
+}
+
+#qr-scanner div[style="text-align: left; margin: 0px;"] {
+  display: none !important;
+}
+
+#qr-scanner button {
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 5px;
+  margin-bottom: 10px;
 }

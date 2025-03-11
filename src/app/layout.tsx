@@ -1,28 +1,41 @@
 // src/app/layout.tsx
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Space_Grotesk, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
 const inter = Inter({ subsets: ["latin"] });
+const space = Space_Grotesk({
+	subsets: ["latin"],
+	display: "swap",
+	variable: "--font-space",
+	weight: ["300", "400", "500", "600", "700"],
+});
+
+const playfair = Playfair_Display({
+	subsets: ["latin"],
+	display: "swap",
+	variable: "--playfair",
+	weight: ["400", "500", "600", "700", "800", "900"],
+	style: ["italic", "normal"],
+});
 
 export const metadata: Metadata = {
-  title: "AvalonCert - Certificação Digital",
-  description: "Plataforma de certificação digital na blockchain",
+	title: "AvalonCert - Certificação Digital",
+	description: "Plataforma de certificação digital na blockchain",
 };
 
 export default function RootLayout({
-  children,
+	children,
 }: {
-  children: React.ReactNode;
+	children: React.ReactNode;
 }) {
-  return (
-    <html lang="pt-BR">
-      <body className={inter.className}>
-        <Providers>
-          {children}
-        </Providers>
-      </body>
-    </html>
-  );
+	return (
+		<html lang='pt-BR'>
+			<body
+				className={`${space.variable} ${playfair.variable} ${inter.className} antialiased`}>
+				<Providers>{children}</Providers>
+			</body>
+		</html>
+	);
 }

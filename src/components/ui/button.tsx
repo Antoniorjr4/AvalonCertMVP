@@ -1,38 +1,82 @@
-// src/components/ui/button.tsx
-import * as React from "react"
+import React, { ReactNode } from "react";
+import clsx from "clsx";
+import { motion } from "motion/react";
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "default" | "ghost" | "outline" | "secondary";
-  size?: "default" | "sm" | "lg";
+interface ButtonProps {
+	children: ReactNode;
+	variant:
+		| "White"
+		| "Black"
+		| "Purple"
+		| "Outlined"
+		| "ghost"
+		| "default"
+		| "outline";
+	className?: string;
+	onClick?: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
+	type?: "submit" | "reset" | "button";
+	animate?: boolean;
+	disabled?: boolean;
+	title?: string;
 }
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className = "", variant = "default", size = "default", ...props }, ref) => {
-    const baseStyles = "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background";
-    
-    const variantStyles = {
-      default: "bg-primary text-primary-foreground hover:bg-primary/90",
-      ghost: "hover:bg-accent hover:text-accent-foreground",
-      outline: "border border-input hover:bg-accent hover:text-accent-foreground",
-      secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-    };
+const Button = ({
+	children,
+	variant,
+	className,
+	type,
+	onClick,
+	animate,
+	title,
+	disabled,
+}: ButtonProps) => {
+	const styles = {
+		White: "bg-white text-background hover:bg-[#e6e6e6]",
+		ghost: "bg-white text-background hover:bg-[#e6e6e6]",
+		Black: "bg-black text-primary hover:bg-[#262626]",
+		default: "bg-black text-primary hover:bg-[#262626]",
+		Purple: "bg-button text-primary hover:bg-[#6345e9]",
+		Outlined:
+			"bg-transparent text-primary hover:bg-white border border-borderSubtle hover:text-black",
+		outline:
+			"bg-transparent text-primary hover:bg-white border border-borderSubtle hover:text-black",
+	};
 
-    const sizeStyles = {
-      default: "h-10 px-4 py-2",
-      sm: "h-9 rounded-md px-3",
-      lg: "h-11 rounded-md px-8"
-    };
+	if (animate) {
+		return (
+			<motion.button
+				className={clsx(
+					"px-4 rounded-sm outline-none transition duration-200",
+					styles[variant],
+					className
+				)}
+				initial={{ opacity: 0 }}
+				animate={{ opacity: 1 }}
+				transition={{ duration: 0.8, ease: "easeOut" }}
+				type={type}
+				onClick={onClick}
+				disabled={disabled}>
+				{" "}
+				{children}
+			</motion.button>
+		);
+	}
 
-    return (
-      <button
-        ref={ref}
-        className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
-        {...props}
-      />
-    );
-  }
-);
-
-Button.displayName = "Button";
+	return (
+		<button
+			className={clsx(
+				"px-4 py-2 rounded-sm outline-none transition duration-200",
+				styles[variant],
+				className
+			)}
+			type={type}
+			onClick={onClick}
+			title={title}
+			disabled={disabled}>
+			{" "}
+			{children}
+		</button>
+	);
+};
 
 export { Button };
