@@ -34,6 +34,8 @@ export class ContractManager {
   private contract: ethers.Contract;
   private signer: ethers.Signer;
   private provider: ethers.providers.Provider;
+  private _lastCertificateCall: number = 0;
+  private _lastBatchCall: number = 0;
 
   constructor(provider: ethers.providers.Provider, signer: ethers.Signer) {
     this.provider = provider;
@@ -85,9 +87,9 @@ export class ContractManager {
         null     // timestamp
       );
   
-      // Busca os últimos 100000 blocos para eventos
+      // Busca os últimos 5000000 blocos para eventos
       const currentBlock = await this.provider.getBlockNumber();
-      const fromBlock = Math.max(0, currentBlock - 100000);
+      const fromBlock = Math.max(0, currentBlock - 50000000);
       console.log('Buscando eventos do bloco', fromBlock, 'até', currentBlock);
   
       // Busca todos os eventos
@@ -210,6 +212,17 @@ export class ContractManager {
         throw new Error(`Saldo insuficiente. Necessário: ${cost} AUTHAX`);
       }
       
+      // Verificar se não é uma chamada duplicada recente (evitar double-click acidental)
+      const lastCallTime = this._lastCertificateCall || 0;
+      const now = Date.now();
+      
+      if (now - lastCallTime < 5000) { // 5 segundos entre chamadas
+        throw new Error('Operação muito rápida. Aguarde alguns segundos para tentar novamente.');
+      }
+      
+      // Registrar esta chamada
+      this._lastCertificateCall = now;
+      
       const tx = await signedContract.issueCertificate(
         certificate.alphanumericId,
         certificate.certificateType,
@@ -247,6 +260,17 @@ export class ContractManager {
       if (certificates.length > 50) {
         throw new Error('Máximo de 50 certificados por lote');
       }
+
+      // Verificar se não é uma chamada duplicada recente
+      const lastCallTime = this._lastBatchCall || 0;
+      const now = Date.now();
+      
+      if (now - lastCallTime < 5000) { // 5 segundos entre chamadas
+        throw new Error('Operação muito rápida. Aguarde alguns segundos para tentar novamente.');
+      }
+      
+      // Registrar esta chamada
+      this._lastBatchCall = now;
 
       const signedContract = this.getSignedContract();
       

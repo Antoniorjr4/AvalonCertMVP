@@ -12,6 +12,7 @@ interface SelectProps {
   children: React.ReactNode;
   onValueChange?: (value: string) => void;
   defaultValue?: string;
+  value?: string;
 }
 
 export function Select({ children, onValueChange, defaultValue }: SelectProps) {

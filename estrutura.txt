@@ -1,13 +1,33 @@
 Listagem de caminhos de pasta
-O n£mero de s‚rie do volume ‚ 000000EF 1235:8FE6
+O n£mero de s‚rie do volume ‚ 000000DB 1235:8FE6
 D:\PROJETOS\AVALONCERT\SRC
+|   middleware.ts
+|   
 +---app
-|       favicon.ico
-|       globals.css
-|       layout.tsx
-|       page.tsx
-|       providers.tsx
-|       
+|   |   favicon.ico
+|   |   globals.css
+|   |   layout.tsx
+|   |   page.tsx
+|   |   providers.tsx
+|   |   
+|   +---(auth)
+|   |   |   layout.tsx
+|   |   |   
+|   |   +---forgot-password
+|   |   |       page.tsx
+|   |   |       
+|   |   +---login
+|   |   |       page.tsx
+|   |   |       
+|   |   +---setup-2fa
+|   |   |       page.tsx
+|   |   |       
+|   |   \---signup
+|   |           page.tsx
+|   |           
+|   \---(public)
+|           layout.tsx
+|           
 +---components
 |   +---certificate
 |   |   \---success
@@ -30,19 +50,29 @@ D:\PROJETOS\AVALONCERT\SRC
 |   |       HistoryView.tsx
 |   |       
 |   +---issue
-|   |       BatchIssue.tsx
-|   |       CertificatePreview.tsx
-|   |       IndividualIssue.tsx
-|   |       IssueView.tsx
-|   |       TemplateSelector.tsx
-|   |       
+|   |   |   AISuggestions.tsx
+|   |   |   BatchIssue.tsx
+|   |   |   CertificatePreview.tsx
+|   |   |   CertificateTypeSelector.tsx
+|   |   |   IndividualIssue.tsx
+|   |   |   IssueView.tsx
+|   |   |   TemplateSelector.tsx
+|   |   |   
+|   |   \---templates
+|   |           CorporationTemplates.tsx
+|   |           EducationTemplates.tsx
+|   |           TemplateUtils.tsx
+|   |           
 |   +---shared
+|   |       CertificateDetail.tsx
+|   |       CertificatePdfGenerator.tsx
 |   |       CertificateSuccess.tsx
 |   |       QRCodeSection.tsx
 |   |       SocialShare.tsx
 |   |       
 |   +---ui
 |   |       alert.tsx
+|   |       badge.tsx
 |   |       button.tsx
 |   |       card.tsx
 |   |       checkbox.tsx
@@ -59,19 +89,27 @@ D:\PROJETOS\AVALONCERT\SRC
 |   |       use-toast.tsx
 |   |       
 |   \---verify
+|           FraudDetection.tsx
+|           IntegrityVerdict.tsx
 |           ManualComparison.tsx
 |           PhotoVerification.tsx
 |           QrScanner.tsx
 |           VerifyView.tsx
 |           
 +---context
+|       auth-context.tsx
+|       
 +---contracts
 +---hooks
 |       useContract.ts
 |       useDashboardData.ts
 |       
 +---lib
+|   |   routes.ts
+|   |   
 |   +---ai
+|   |       ai-config.ts
+|   |       gemini-service.ts
 |   |       mistral-service.ts
 |   |       
 |   +---blockchain

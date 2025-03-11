@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+// src/components/issue/TemplateSelector.tsx (versão final corrigida)
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from "../ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
-import { Textarea } from "../ui/textarea";
 import { 
   Select, 
   SelectContent, 
@@ -11,8 +11,6 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "../ui/select";
-import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
-import { Switch } from "../ui/switch";
 import { Button } from "../ui/button";
 import { Upload } from 'lucide-react';
 
@@ -48,13 +46,15 @@ interface TemplateFormProps {
   category: string;
   walletAddress: string;
   onPreview: (templateData: any) => void;
+  selectedCertificateType?: string;
 }
 
 export function TemplateSelector({ 
   alphanumericId, 
   category, 
   walletAddress,
-  onPreview 
+  onPreview,
+  selectedCertificateType
 }: TemplateFormProps) {
   // Estado para o formulário
   const [selectedSuite, setSelectedSuite] = useState('education');
@@ -69,16 +69,27 @@ export function TemplateSelector({
   const [qrPosition, setQrPosition] = useState('bottom-right');
   const [logo, setLogo] = useState<File | null>(null);
 
-  // Manipular upload de logo
+  // Manipular upload de logo - MODIFICADO
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setLogo(e.target.files[0]);
     }
   };
 
+  // Função para prevenir propagação de eventos
+  const stopPropagation = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   // Função para gerar pré-visualização
-  const handlePreview = () => {
-    onPreview({
+  const handlePreviewClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    // Impedir propagação do evento
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // Enviar dados do template para pré-visualização
+    const templateData = {
       suite: selectedSuite,
       template: selectedTemplate,
       variation,
@@ -94,8 +105,68 @@ export function TemplateSelector({
       additionalText,
       qrPosition,
       logo
-    });
+    };
+
+    // Enviando para o callback de preview
+    onPreview(templateData);
   };
+
+  // Função para selecionar template
+  const handleTemplateSelect = (id: string, e: React.MouseEvent) => {
+    // Prevenir evento padrão e propagação
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // Atualizar template selecionado
+    setSelectedTemplate(id);
+  };
+
+  // Função para alterar a suite
+  const handleSuiteChange = (value: string) => {
+    setSelectedSuite(value);
+  };
+  
+  // Efeito para destacar o tipo de certificado correspondente ao selecionado anteriormente
+  useEffect(() => {
+    let isMounted = true;
+    
+    if (isMounted && selectedCertificateType) {
+      // Mapeia os tipos de certificado para os IDs de template correspondentes
+      const certificateTypeToTemplateId: Record<string, string> = {
+        "Diploma": "diploma",
+        "Certificado de Conclusão": "certificate",
+        "Histórico Escolar": "history",
+        "Declaração": "declaration",
+        "Certificado de Frequência": "attendance",
+        "Certificado Profissional": "professional",
+        "Treinamento": "training",
+        "Participação em Evento": "event",
+        "Laudo Técnico": "technical",
+        "Certificado de Conformidade": "compliance"
+      };
+      
+      // Se existe um mapeamento para o tipo selecionado, pré-seleciona o template
+      const templateId = certificateTypeToTemplateId[selectedCertificateType];
+      if (templateId) {
+        // Define a suíte apropriada com base no tipo
+        const isEducation = [
+          "Diploma", 
+          "Certificado de Conclusão", 
+          "Histórico Escolar", 
+          "Declaração", 
+          "Certificado de Frequência"
+        ].includes(selectedCertificateType);
+        
+        setSelectedSuite(isEducation ? "education" : "corporation");
+        setSelectedTemplate(templateId);
+      }
+    }
+    
+    // Cleanup function
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedCertificateType]);
 
   return (
     <Card className="w-full">
@@ -104,80 +175,75 @@ export function TemplateSelector({
           {/* Seleção de Suíte */}
           <div>
             <Label>Selecione a Suíte de Templates</Label>
-            <Tabs defaultValue="education" className="mt-2">
-  <TabsList className="grid w-full grid-cols-2">
-    <TabsTrigger 
-      value="education" 
-      onClick={() => setSelectedSuite('education')}
-    >
-      Education Suite
-    </TabsTrigger>
-    <TabsTrigger 
-      value="corporation" 
-      onClick={() => setSelectedSuite('corporation')}
-    >
-      Corporation Suite
-    </TabsTrigger>
-  </TabsList>
-              
-              <TabsContent value="education" className="mt-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {EDUCATION_TEMPLATES.map(template => (
-                    <div
-                      key={template.id}
-                      className={`border rounded-md p-4 cursor-pointer ${
-                        selectedTemplate === template.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
-                      }`}
-                      onClick={() => setSelectedTemplate(template.id)}
-                    >
-                      <div className="text-center">
-                        <div className="h-24 flex items-center justify-center mb-2">
-                          <img 
-                            src={`/templates/education/${template.id}.png`} 
-                            alt={template.name}
-                            className="max-h-full"
-                            onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              target.src = '/templates/placeholder.png';
-                            }}
-                          />
+            <div onClick={stopPropagation}>
+              <Tabs 
+                defaultValue="education" 
+                value={selectedSuite} 
+                onValueChange={handleSuiteChange} 
+                className="mt-2"
+              >
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="education">
+                    Education Suite
+                  </TabsTrigger>
+                  <TabsTrigger value="corporation">
+                    Corporation Suite
+                  </TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="education" className="mt-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {EDUCATION_TEMPLATES.map(template => (
+                      <div
+                        key={template.id}
+                        className={`border rounded-md p-4 cursor-pointer ${
+                          selectedTemplate === template.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+                        } ${
+                          selectedCertificateType === template.name ? 'border-red-500 ring-2 ring-red-300' : ''
+                        }`}
+                        onClick={(e) => handleTemplateSelect(template.id, e)}
+                      >
+                        <div className="text-center">
+                          <div className="h-24 flex items-center justify-center mb-2 bg-gray-50 rounded">
+                            {/* Template preview - usando representação visual simples em vez de imagens */}
+                            <div className="w-32 h-20 border border-gray-300 rounded flex items-center justify-center">
+                              <span className="text-sm font-medium text-blue-600">{template.name}</span>
+                            </div>
+                          </div>
+                          <div className="font-medium">{template.name}</div>
                         </div>
-                        <div className="font-medium">{template.name}</div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </TabsContent>
-              
-              <TabsContent value="corporation" className="mt-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {CORPORATION_TEMPLATES.map(template => (
-                    <div
-                      key={template.id}
-                      className={`border rounded-md p-4 cursor-pointer ${
-                        selectedTemplate === template.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
-                      }`}
-                      onClick={() => setSelectedTemplate(template.id)}
-                    >
-                      <div className="text-center">
-                        <div className="h-24 flex items-center justify-center mb-2">
-                          <img 
-                            src={`/templates/corporation/${template.id}.png`} 
-                            alt={template.name}
-                            className="max-h-full"
-                            onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              target.src = '/templates/placeholder.png';
-                            }}
-                          />
+                    ))}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="corporation" className="mt-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {CORPORATION_TEMPLATES.map(template => (
+                      <div
+                        key={template.id}
+                        className={`border rounded-md p-4 cursor-pointer ${
+                          selectedTemplate === template.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+                        } ${
+                          selectedCertificateType === template.name ? 'border-red-500 ring-2 ring-red-300' : ''
+                        }`}
+                        onClick={(e) => handleTemplateSelect(template.id, e)}
+                      >
+                        <div className="text-center">
+                          <div className="h-24 flex items-center justify-center mb-2 bg-gray-50 rounded">
+                            {/* Template preview - usando representação visual simples em vez de imagens */}
+                            <div className="w-32 h-20 border border-gray-300 rounded flex items-center justify-center">
+                              <span className="text-sm font-medium text-gray-600">{template.name}</span>
+                            </div>
+                          </div>
+                          <div className="font-medium">{template.name}</div>
                         </div>
-                        <div className="font-medium">{template.name}</div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </TabsContent>
-            </Tabs>
+                    ))}
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </div>
           </div>
 
           {selectedTemplate && (
@@ -192,7 +258,11 @@ export function TemplateSelector({
                       className={`border rounded-md p-2 cursor-pointer text-center ${
                         variation === num.toString() ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
                       }`}
-                      onClick={() => setVariation(num.toString())}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setVariation(num.toString());
+                      }}
                     >
                       Variação {num}
                     </div>
@@ -210,7 +280,10 @@ export function TemplateSelector({
                       id="digital"
                       value="digital"
                       checked={printType === 'digital'}
-                      onChange={() => setPrintType('digital')}
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        setPrintType('digital');
+                      }}
                       className="h-4 w-4"
                     />
                     <Label htmlFor="digital">Digital (Cores vivas)</Label>
@@ -221,7 +294,10 @@ export function TemplateSelector({
                       id="print"
                       value="print"
                       checked={printType === 'print'}
-                      onChange={() => setPrintType('print')}
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        setPrintType('print');
+                      }}
                       className="h-4 w-4"
                     />
                     <Label htmlFor="print">Impresso (Fundo suave)</Label>
@@ -229,13 +305,13 @@ export function TemplateSelector({
                 </div>
               </div>
 
-              {/* Upload de Logo */}
+              {/* Upload de Logo - MODIFICADO */}
               <div>
-                <Label>Logo da Instituição/Empresa</Label>
+                <Label htmlFor="logo-upload">Logo da Instituição/Empresa</Label>
                 <div className="mt-2 flex items-center gap-4">
-                  <div 
+                  <label 
+                    htmlFor="logo-upload"
                     className="border border-dashed border-gray-300 rounded-md p-6 flex flex-col items-center justify-center cursor-pointer"
-                    onClick={() => document.getElementById('logo-upload')?.click()}
                   >
                     <Upload className="h-8 w-8 text-gray-400 mb-2" />
                     <p className="text-sm text-gray-500">Clique para fazer upload</p>
@@ -246,7 +322,7 @@ export function TemplateSelector({
                       className="hidden"
                       onChange={handleLogoUpload}
                     />
-                  </div>
+                  </label>
                   {logo && (
                     <div className="flex-1">
                       <p className="text-sm font-medium mb-1">Logo selecionado:</p>
@@ -266,7 +342,10 @@ export function TemplateSelector({
                     <Input 
                       id="institution-name"
                       value={institutionName}
-                      onChange={(e) => setInstitutionName(e.target.value)}
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        setInstitutionName(e.target.value);
+                      }}
                       placeholder="Nome da Instituição/Empresa"
                     />
                     <p className="text-xs text-gray-500">
@@ -300,7 +379,10 @@ export function TemplateSelector({
                   <Input 
                     id="course-name"
                     value={courseName}
-                    onChange={(e) => setCourseName(e.target.value)}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      setCourseName(e.target.value);
+                    }}
                     placeholder="Nome do curso/treinamento/certificação"
                     className="mt-1"
                   />
@@ -312,7 +394,10 @@ export function TemplateSelector({
                     id="completion-date"
                     type="date"
                     value={completionDate}
-                    onChange={(e) => setCompletionDate(e.target.value)}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      setCompletionDate(e.target.value);
+                    }}
                     className="mt-1"
                   />
                 </div>
@@ -322,7 +407,10 @@ export function TemplateSelector({
                   <Input 
                     id="signature"
                     value={signature}
-                    onChange={(e) => setSignature(e.target.value)}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      setSignature(e.target.value);
+                    }}
                     placeholder="Nome do signatário"
                     className="mt-1"
                   />
@@ -333,7 +421,10 @@ export function TemplateSelector({
                   <Input 
                     id="additional-text"
                     value={additionalText}
-                    onChange={(e) => setAdditionalText(e.target.value)}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      setAdditionalText(e.target.value);
+                    }}
                     placeholder="Texto adicional que aparecerá no certificado..."
                     className="mt-1"
                   />
@@ -341,7 +432,11 @@ export function TemplateSelector({
 
                 <div>
                   <Label htmlFor="qr-position">Posição do QR Code</Label>
-                  <Select defaultValue="bottom-right" onValueChange={setQrPosition}>
+                  <Select
+                    value={qrPosition}
+                    onValueChange={setQrPosition}
+                    defaultValue="bottom-right"
+                  >
                     <SelectTrigger className="mt-1">
                       <SelectValue placeholder="Selecione a posição" />
                     </SelectTrigger>
@@ -361,7 +456,7 @@ export function TemplateSelector({
                 <Button 
                   type="button" 
                   className="w-full" 
-                  onClick={handlePreview}
+                  onClick={handlePreviewClick}
                 >
                   Pré-visualizar Certificado
                 </Button>

@@ -24,6 +24,35 @@ export class CertificateService {
     });
   }
 
+  // Function to parse and extract useful information from additionalData
+  private static parseAdditionalData(additionalData?: string) {
+    if (!additionalData) return null;
+    
+    try {
+      // Try to find a JSON object in the string
+      const jsonRegex = /(\{.*\})/;
+      const jsonMatch = additionalData.match(jsonRegex);
+      
+      if (jsonMatch) {
+        const jsonData = JSON.parse(jsonMatch[0]);
+        
+        return {
+          courseName: jsonData.courseName,
+          institutionName: jsonData.institutionName,
+          signature: jsonData.signature,
+          completionDate: jsonData.completionDate,
+          additionalText: jsonData.additionalText,
+          templateType: jsonData.template,
+          variation: jsonData.variation
+        };
+      }
+    } catch (e) {
+      console.error("Error parsing additional data:", e);
+    }
+    
+    return null;
+  }
+
   static async generatePDF(certificate: Certificate, transactionHash?: string): Promise<void> {
     try {
       const doc = new jsPDF({
@@ -87,16 +116,53 @@ export class CertificateService {
         }
       };
 
+      // Extrair dados estruturados do additionalData, se disponível
+      const parsedData = this.parseAdditionalData(certificate.additionalData);
+
       // Campos do certificado
       addField('ID Numérico', certificate.numericId);
       addField('ID Alfanumérico', certificate.alphanumericId);
       addField('Tipo', certificate.certificateType);
       addField('Nome/Categoria', certificate.category);
       
-      if (certificate.additionalData && certificate.additionalData.trim() !== '') {
-        addField('Dados Extras', certificate.additionalData);
+      // Adicionando campos formatados de dados adicionais
+      if (parsedData) {
+        if (parsedData.courseName) {
+          addField('Curso/Certificação', parsedData.courseName);
+        }
+        
+        if (parsedData.institutionName) {
+          addField('Instituição', parsedData.institutionName);
+        }
+        
+        if (parsedData.additionalText) {
+          addField('Texto Adicional', parsedData.additionalText);
+        }
+        
+        // Se houver uma data de conclusão específica no JSON
+        if (parsedData.completionDate) {
+          try {
+            // Tentando formatar a data se for um formato ISO
+            const date = new Date(parsedData.completionDate);
+            const formattedDate = format(date, "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
+            addField('Data de Conclusão', formattedDate);
+          } catch (e) {
+            // Em caso de erro, usar o valor bruto
+            addField('Data de Conclusão', parsedData.completionDate);
+          }
+        }
+      } 
+      // Se não houver dados estruturados, adiciona o additionalData bruto
+      else if (certificate.additionalData && certificate.additionalData.trim() !== '') {
+        // Limitar o texto de additionalData a um tamanho razoável
+        const limitedAdditionalData = certificate.additionalData.length > 200 
+          ? certificate.additionalData.substring(0, 200) + '...'
+          : certificate.additionalData;
+        
+        addField('Dados Extras', limitedAdditionalData);
       }
 
+      // Data de emissão sempre vem do timestamp do certificado
       if (certificate.timestamp) {
         const formattedDate = format(
           new Date(certificate.timestamp * 1000),
@@ -106,6 +172,7 @@ export class CertificateService {
         addField('Data de Emissão', formattedDate);
       }
 
+      // Informações adicionais
       addField('Emissor', certificate.issuer);
       addField('Lote', certificate.batchId ? `#${certificate.batchId}` : '#0');
 
@@ -166,7 +233,14 @@ ID: ${certificate.numericId}
 Nome: ${certificate.category}`;
 
       if (certificate.additionalData && certificate.additionalData.trim() !== '') {
-        shareText += `\nDados Extras: ${certificate.additionalData}`;
+        // Extract relevant info for sharing
+        const parsedData = this.parseAdditionalData(certificate.additionalData);
+        if (parsedData && parsedData.courseName) {
+          shareText += `\nCurso/Certificação: ${parsedData.courseName}`;
+        }
+        if (parsedData && parsedData.institutionName) {
+          shareText += `\nInstituição: ${parsedData.institutionName}`;
+        }
       }
 
       shareText += `\nVerifique em: https://avaloncert.com.br/verify/${certificate.numericId}`;

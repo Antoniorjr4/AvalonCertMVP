@@ -1,11 +1,10 @@
 // src/components/verify/ManualComparison.tsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { verifyDataIntegrity } from '@/lib/ai/mistral-service';
+import { verifyDataIntegrity } from '@/lib/ai/gemini-service';
 import { Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 interface ManualComparisonProps {
@@ -25,6 +24,58 @@ export function ManualComparison({ blockchainData }: ManualComparisonProps) {
   const [isComparing, setIsComparing] = useState(false);
   const [differences, setDifferences] = useState<string[]>([]);
   const [similarityScore, setSimilarityScore] = useState<number | null>(null);
+
+  // Efeito para preencher o campo de categoria com dados da blockchain
+  useEffect(() => {
+    if (blockchainData.category) {
+      setUserInput(prev => ({
+        ...prev,
+        category: blockchainData.category
+      }));
+    }
+  }, [blockchainData.category]);
+
+  // Função para extrair dados relevantes do additionalData (se for JSON)
+  const extractAdditionalData = (data?: string): string => {
+    if (!data) return '';
+    
+    try {
+      const jsonRegex = /(\{.*\})/;
+      const jsonMatch = data.match(jsonRegex);
+      
+      if (jsonMatch) {
+        const parsedData = JSON.parse(jsonMatch[0]);
+        
+        let extractedData = '';
+        if (parsedData.courseName) {
+          extractedData += `Curso/Certificação: ${parsedData.courseName}\n`;
+        }
+        if (parsedData.institutionName) {
+          extractedData += `Instituição: ${parsedData.institutionName}\n`;
+        }
+        if (parsedData.additionalText) {
+          extractedData += `${parsedData.additionalText}\n`;
+        }
+        
+        return extractedData.trim();
+      }
+    } catch (e) {
+      console.error("Erro ao extrair dados adicionais:", e);
+    }
+    
+    return data;
+  };
+
+  // Efeito para preencher dados adicionais
+  useEffect(() => {
+    if (blockchainData.additionalData) {
+      const extractedData = extractAdditionalData(blockchainData.additionalData);
+      setUserInput(prev => ({
+        ...prev,
+        additionalData: extractedData
+      }));
+    }
+  }, [blockchainData.additionalData]);
 
   const handleCompare = async () => {
     setIsComparing(true);
@@ -92,54 +143,56 @@ export function ManualComparison({ blockchainData }: ManualComparisonProps) {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Comparação Manual de Dados</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Nome na Blockchain</Label>
-              <div className="p-2 bg-muted rounded-md mt-1">
-                {blockchainData.category}
+    <div className="space-y-6">
+      <div className="text-sm text-gray-500 mb-4">
+        <p>
+          Esta ferramenta permite comparar os dados registrados na blockchain com os dados 
+          presentes no certificado físico ou digital que você está visualizando.
+        </p>
+      </div>
+    
+      <div className="grid gap-6">
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Nome na Blockchain</Label>
+            <div className="p-3 bg-gray-50 rounded-md border text-sm">
+              {blockchainData.category}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Nome no Documento Físico</Label>
+            <Input
+              value={userInput.category}
+              onChange={(e) => setUserInput(prev => ({
+                ...prev,
+                category: e.target.value
+              }))}
+              placeholder="Digite o nome exatamente como está no documento"
+            />
+          </div>
+        </div>
+
+        {blockchainData.additionalData && (
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Dados Adicionais na Blockchain</Label>
+              <div className="p-3 bg-gray-50 rounded-md border text-sm whitespace-pre-wrap max-h-40 overflow-y-auto">
+                {extractAdditionalData(blockchainData.additionalData)}
               </div>
             </div>
-            <div>
-              <Label>Nome no Documento Físico</Label>
+            <div className="space-y-2">
+              <Label>Dados Adicionais no Documento</Label>
               <Input
-                value={userInput.category}
+                value={userInput.additionalData}
                 onChange={(e) => setUserInput(prev => ({
                   ...prev,
-                  category: e.target.value
+                  additionalData: e.target.value
                 }))}
-                placeholder="Digite o nome exatamente como está no documento"
+                placeholder="Digite os dados adicionais do documento"
               />
             </div>
           </div>
-
-          {blockchainData.additionalData && (
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>Dados Adicionais na Blockchain</Label>
-                <div className="p-2 bg-muted rounded-md mt-1">
-                  {blockchainData.additionalData}
-                </div>
-              </div>
-              <div>
-                <Label>Dados Adicionais no Documento</Label>
-                <Input
-                  value={userInput.additionalData}
-                  onChange={(e) => setUserInput(prev => ({
-                    ...prev,
-                    additionalData: e.target.value
-                  }))}
-                  placeholder="Digite os dados adicionais do documento"
-                />
-              </div>
-            </div>
-          )}
-        </div>
+        )}
 
         <Button
           onClick={handleCompare}
@@ -157,35 +210,41 @@ export function ManualComparison({ blockchainData }: ManualComparisonProps) {
         </Button>
 
         {similarityScore !== null && (
-          <div className="space-y-4">
+          <div className="space-y-4 mt-4 p-4 bg-gray-50 rounded-lg border">
             <div className="flex items-center justify-between">
-              <span>Taxa de Similaridade:</span>
-              <div className="flex items-center">
-                <div className={`h-2.5 w-24 rounded-full ${
-                  similarityScore > 90 ? 'bg-green-500' :
-                  similarityScore > 70 ? 'bg-yellow-500' :
-                  'bg-red-500'
-                }`}>
+              <span className="font-medium">Taxa de Similaridade:</span>
+              <div className="flex items-center space-x-2">
+                <div className="w-40 h-2.5 bg-gray-200 rounded-full overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-primary"
+                    className={`h-full rounded-full ${
+                      similarityScore > 90 ? 'bg-green-500' :
+                      similarityScore > 70 ? 'bg-yellow-500' :
+                      'bg-red-500'
+                    }`}
                     style={{ width: `${similarityScore}%` }}
                   />
                 </div>
-                <span className="ml-2">{similarityScore}%</span>
+                <span className={`font-medium ${
+                  similarityScore > 90 ? 'text-green-600' :
+                  similarityScore > 70 ? 'text-yellow-600' :
+                  'text-red-600'
+                }`}>
+                  {similarityScore}%
+                </span>
               </div>
             </div>
 
             {differences.length > 0 ? (
-              <Alert variant={similarityScore > 90 ? "default" : "destructive"}>
+              <Alert variant={similarityScore > 90 ? "default" : "destructive"} className="mt-4">
                 {similarityScore > 90 ? (
                   <CheckCircle2 className="h-4 w-4" />
                 ) : (
                   <AlertTriangle className="h-4 w-4" />
                 )}
                 <AlertDescription>
-                  <div className="ml-2">
+                  <div className="space-y-2 mt-2">
                     <p className="font-medium">Diferenças encontradas:</p>
-                    <ul className="list-disc list-inside mt-2">
+                    <ul className="list-disc list-inside text-sm">
                       {differences.map((diff, index) => (
                         <li key={index}>{diff}</li>
                       ))}
@@ -194,16 +253,27 @@ export function ManualComparison({ blockchainData }: ManualComparisonProps) {
                 </AlertDescription>
               </Alert>
             ) : (
-              <Alert>
+              <Alert className="mt-4">
                 <CheckCircle2 className="h-4 w-4" />
                 <AlertDescription>
-                  Os dados são idênticos!
+                  Os dados correspondem exatamente aos registrados na blockchain!
                 </AlertDescription>
               </Alert>
             )}
+            
+            <div className="text-sm text-gray-500 pt-2 border-t">
+              <p className="font-medium mb-1">Interpretação:</p>
+              {similarityScore > 90 ? (
+                <p>Alta similaridade: O documento parece autêntico e corresponde ao registro na blockchain.</p>
+              ) : similarityScore > 70 ? (
+                <p>Similaridade moderada: Existem algumas diferenças, porém podem ser apenas variações de formatação.</p>
+              ) : (
+                <p>Baixa similaridade: Existem diferenças significativas que podem indicar problemas de autenticidade.</p>
+              )}
+            </div>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

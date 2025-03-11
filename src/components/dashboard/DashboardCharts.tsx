@@ -10,11 +10,13 @@ import {
   Legend,
   PieChart,
   Pie,
-  Cell
+  Cell,
+  ResponsiveContainer
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
+// Cores para os gráficos
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
 // Interfaces para os dados de emissão
 export interface EmissionDataPoint {
@@ -33,36 +35,48 @@ export function CertificatesChart({ data }: EmissionChartProps) {
       <CardHeader>
         <CardTitle>Certificados Emitidos</CardTitle>
       </CardHeader>
-      <CardContent className="flex items-center justify-center">
+      <CardContent className="h-[300px]">
         {data && data.length > 0 ? (
-          <LineChart 
-            width={400} 
-            height={300} 
-            data={data}
-            margin={{top: 5, right: 30, left: 20, bottom: 5}}
-          >
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="month" />
-            <YAxis />
-            <Tooltip />
-            <Legend />
-            <Line 
-              type="monotone" 
-              dataKey="count" 
-              stroke="#8884d8" 
-              name="Emissões"
-              strokeWidth={2}
-            />
-            <Line 
-              type="monotone" 
-              dataKey="avg" 
-              stroke="#82ca9d" 
-              name="Média Móvel"
-              strokeDasharray="3 3"
-            />
-          </LineChart>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart 
+              data={data}
+              margin={{top: 10, right: 20, left: 10, bottom: 20}}
+            >
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis 
+                dataKey="month" 
+                tick={{ fontSize: 12 }}
+                interval={0}
+                angle={-15}
+                textAnchor="end"
+                height={40}
+              />
+              <YAxis />
+              <Tooltip />
+              <Legend 
+                wrapperStyle={{paddingTop: 10}}
+                iconType="circle"
+              />
+              <Line 
+                type="monotone" 
+                dataKey="count" 
+                stroke="#8884d8" 
+                name="Emissões"
+                strokeWidth={2}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="avg" 
+                stroke="#82ca9d" 
+                name="Média Móvel"
+                strokeDasharray="3 3"
+              />
+            </LineChart>
+          </ResponsiveContainer>
         ) : (
-          <div className="text-muted-foreground">Nenhum dado disponível</div>
+          <div className="flex items-center justify-center h-full text-muted-foreground">
+            Nenhum dado disponível
+          </div>
         )}
       </CardContent>
     </Card>
@@ -85,37 +99,50 @@ export function CertificateTypesPie({ data }: TypesChartProps) {
       <CardHeader>
         <CardTitle>Distribuição por Tipo</CardTitle>
       </CardHeader>
-      <CardContent className="flex items-center justify-center">
+      <CardContent className="h-[300px]">
         {data && data.length > 0 ? (
-          <PieChart width={400} height={300}>
-            <Pie
-              data={data}
-              cx={200}
-              cy={150}
-              outerRadius={80}
-              fill="#8884d8"
-              dataKey="value"
-              nameKey="name"
-              label={({name, value}) => `${name}: ${value}`}
-            >
-              {data.map((entry, index) => (
-                <Cell 
-                  key={`cell-${index}`} 
-                  fill={COLORS[index % COLORS.length]} 
-                />
-              ))}
-            </Pie>
-            <Tooltip />
-            <Legend />
-          </PieChart>
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={data}
+                cx="50%"
+                cy="50%"
+                outerRadius={80}
+                fill="#8884d8"
+                dataKey="value"
+                nameKey="name"
+                labelLine={false}
+                label={(entry) => entry.name}
+              >
+                {data.map((entry, index) => (
+                  <Cell 
+                    key={`cell-${index}`} 
+                    fill={COLORS[index % COLORS.length]} 
+                  />
+                ))}
+              </Pie>
+              <Tooltip formatter={(value, name) => [`${value}`, `${name}`]} />
+              <Legend 
+                layout="vertical" 
+                verticalAlign="middle" 
+                align="right"
+                formatter={(value, entry, index) => (
+                  <span style={{ color: COLORS[index % COLORS.length] }}>{value}</span>
+                )}
+              />
+            </PieChart>
+          </ResponsiveContainer>
         ) : (
-          <div className="text-muted-foreground">Nenhum dado disponível</div>
+          <div className="flex items-center justify-center h-full text-muted-foreground">
+            Nenhum dado disponível
+          </div>
         )}
       </CardContent>
     </Card>
   );
 }
 
+// Componente para exibir o status da rede
 interface NetworkStatusProps {
   gasPrice: string;
   blockNumber: number;

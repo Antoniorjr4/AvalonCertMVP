@@ -1,5 +1,5 @@
 // src/components/issue/BatchIssue.tsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import * as XLSX from 'xlsx';
@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useContract } from '@/hooks/useContract';
-import { validateCertificateData } from '@/lib/ai/mistral-service';
+import { verifyDataIntegrity } from '@/lib/ai/gemini-service';
 import { 
   Loader2, 
   AlertTriangle, 
@@ -83,6 +83,7 @@ export function BatchIssue() {
   const [logs, setLogs] = useState<EmissionLog[]>([]);
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
   const [isReadingFile, setIsReadingFile] = useState(false);
+  const [isUserInitiated, setIsUserInitiated] = useState(false);
 
   const handleCopyToClipboard = (hash: string) => {
     navigator.clipboard.writeText(hash);
@@ -190,8 +191,18 @@ export function BatchIssue() {
     }
   };
 
-  const handleBatchSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleBatchSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    
+    // Verificação de segurança para garantir que essa função está sendo chamada intencionalmente
+    if (!e && !isUserInitiated) {
+      console.warn('Tentativa de submissão não iniciada pelo usuário foi bloqueada');
+      return;
+    }
+    
+    // Resetar o flag depois de usar
+    setIsUserInitiated(false);
+    
     if (!contractManager) {
       setError('Carteira não conectada');
       return;
@@ -334,7 +345,10 @@ export function BatchIssue() {
                   <Button type="submit">Continuar</Button>
                 </form>
               ) : (
-                <form onSubmit={handleBatchSubmit} className="space-y-4">
+                <form onSubmit={(e) => {
+                  setIsUserInitiated(true);
+                  handleBatchSubmit(e);
+                }} className="space-y-4">
                   <div className="grid gap-4">
                     {certificates.map((cert, index) => (
                       <Card key={index}>
@@ -418,7 +432,9 @@ export function BatchIssue() {
                         "Validar Lote"
                       )}
                     </Button>
-                    <Button type="submit" disabled={isEmitting || isValidating}>
+                    <Button 
+                      type="submit" 
+                      disabled={isEmitting || isValidating}>
                       {isEmitting ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -454,12 +470,12 @@ export function BatchIssue() {
                   </div>
 
                   <Input
-  id="file"
-  type="file"
-  accept=".xlsx,.xls"
-  onChange={handleFileUpload}
-  disabled={isReadingFile}
-/>                  
+                    id="file"
+                    type="file"
+                    accept=".xlsx,.xls"
+                    onChange={handleFileUpload}
+                    disabled={isReadingFile}
+                  />                  
 
                   <div className="space-y-2">
                     <Label>Tipo de Log</Label>
@@ -564,7 +580,10 @@ export function BatchIssue() {
                         </Button>
                         <Button
                           type="button"
-                          onClick={handleBatchSubmit}
+                          onClick={() => {
+                            setIsUserInitiated(true);
+                            handleBatchSubmit();
+                          }}
                           disabled={isEmitting || isValidating}
                         >
                           {isEmitting ? (

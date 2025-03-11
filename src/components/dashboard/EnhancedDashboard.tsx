@@ -20,12 +20,28 @@ import {
   Shield
 } from 'lucide-react';
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell, AreaChart, Area } from 'recharts';
+import { 
+  LineChart, 
+  Line, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  Legend, 
+  PieChart, 
+  Pie, 
+  Cell, 
+  AreaChart, 
+  Area, 
+  ResponsiveContainer 
+} from 'recharts';
 import { useDashboardData } from '@/hooks/useDashboardData';
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
+// Cores para os gráficos
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658', '#ff7300'];
 const AREA_COLORS = ['#0088FE', '#82ca9d'];
 
+// Opções de tempo para filtrar os dados
 const TIME_RANGES = [
   { value: '1w', label: '7 dias' },
   { value: '1m', label: '30 dias' },
@@ -39,16 +55,18 @@ interface EnhancedDashboardProps {
 
 // Mini-gráfico de linha para cartões de KPI
 const SparklineChart = ({ data, dataKey, color }: { data: any[], dataKey: string, color: string }) => (
-  <LineChart width={80} height={30} data={data}>
-    <Line 
-      type="monotone" 
-      dataKey={dataKey} 
-      stroke={color} 
-      strokeWidth={2} 
-      dot={false} 
-      isAnimationActive={false} 
-    />
-  </LineChart>
+  <ResponsiveContainer width={80} height={30}>
+    <LineChart width={80} height={30} data={data}>
+      <Line 
+        type="monotone" 
+        dataKey={dataKey} 
+        stroke={color} 
+        strokeWidth={2} 
+        dot={false} 
+        isAnimationActive={false} 
+      />
+    </LineChart>
+  </ResponsiveContainer>
 );
 
 // Componente de cartão KPI com tendência
@@ -160,6 +178,7 @@ export default function EnhancedDashboard({ tokenBalance }: EnhancedDashboardPro
     };
   }, [data]);
 
+  // Exibir mensagem de erro se houver
   if (error) {
     return (
       <Alert variant="destructive">
@@ -169,6 +188,7 @@ export default function EnhancedDashboard({ tokenBalance }: EnhancedDashboardPro
     );
   }
 
+  // Exibir loader enquanto os dados estão carregando
   if (loading || !data || !transformedData) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -253,7 +273,7 @@ export default function EnhancedDashboard({ tokenBalance }: EnhancedDashboardPro
         />
       </div>
 
-      {/* Main Charts */}
+      {/* Main Charts - Gráficos Principais */}
       <div className="grid md:grid-cols-2 gap-6">
         {/* Certificados Emitidos (Área) */}
         <Card className="h-96">
@@ -263,45 +283,52 @@ export default function EnhancedDashboard({ tokenBalance }: EnhancedDashboardPro
               <Activity className="h-4 w-4 text-muted-foreground" />
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-center">
-            <AreaChart 
-              width={400} 
-              height={300} 
-              data={transformedData.areaData}
-              margin={{top: 10, right: 30, left: 0, bottom: 0}}
-            >
-              <defs>
-                <linearGradient id="colorEmissoes" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#8884d8" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#8884d8" stopOpacity={0.1}/>
-                </linearGradient>
-                <linearGradient id="colorAcumulado" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#82ca9d" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#82ca9d" stopOpacity={0.1}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Area 
-                type="monotone" 
-                dataKey="certificados" 
-                name="Certificados Emitidos" 
-                stroke="#8884d8" 
-                fillOpacity={1} 
-                fill="url(#colorEmissoes)" 
-              />
-              <Area 
-                type="monotone" 
-                dataKey="acumulado" 
-                name="Total Acumulado" 
-                stroke="#82ca9d" 
-                fillOpacity={1} 
-                fill="url(#colorAcumulado)" 
-              />
-            </AreaChart>
+          <CardContent className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart 
+                data={transformedData.areaData}
+                margin={{top: 10, right: 30, left: 0, bottom: 0}}
+              >
+                <defs>
+                  <linearGradient id="colorEmissoes" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8884d8" stopOpacity={0.8}/>
+                    <stop offset="95%" stopColor="#8884d8" stopOpacity={0.1}/>
+                  </linearGradient>
+                  <linearGradient id="colorAcumulado" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#82ca9d" stopOpacity={0.8}/>
+                    <stop offset="95%" stopColor="#82ca9d" stopOpacity={0.1}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis 
+                  dataKey="month" 
+                  tick={{ fontSize: 12 }}
+                  interval={0}
+                  angle={-15}
+                  textAnchor="end"
+                  height={50}
+                />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Area 
+                  type="monotone" 
+                  dataKey="certificados" 
+                  name="Certificados Emitidos" 
+                  stroke="#8884d8" 
+                  fillOpacity={1} 
+                  fill="url(#colorEmissoes)" 
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="acumulado" 
+                  name="Total Acumulado" 
+                  stroke="#82ca9d" 
+                  fillOpacity={1} 
+                  fill="url(#colorAcumulado)" 
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
 
@@ -313,29 +340,32 @@ export default function EnhancedDashboard({ tokenBalance }: EnhancedDashboardPro
               <PieChart className="h-4 w-4 text-muted-foreground" />
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-center">
-            <PieChart width={400} height={300}>
-              <Pie
-                data={data.typeDistribution}
-                cx={200}
-                cy={150}
-                innerRadius={60}
-                outerRadius={80}
-                fill="#8884d8"
-                dataKey="value"
-                nameKey="name"
-                label={({name, value}) => `${name}: ${value}`}
-              >
-                {data.typeDistribution.map((entry, index) => (
-                  <Cell 
-                    key={`cell-${index}`} 
-                    fill={COLORS[index % COLORS.length]} 
-                  />
-                ))}
-              </Pie>
-              <Tooltip />
-              <Legend />
-            </PieChart>
+          <CardContent className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={data.typeDistribution}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                  nameKey="name"
+                  label={(entry) => entry.name}
+                  labelLine={false}
+                >
+                  {data.typeDistribution.map((entry, index) => (
+                    <Cell 
+                      key={`cell-${index}`} 
+                      fill={COLORS[index % COLORS.length]} 
+                    />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(value, name) => [`${value}`, `${name}`]} />
+                <Legend layout="vertical" verticalAlign="middle" align="right" />
+              </PieChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
       </div>

@@ -11,16 +11,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Search, Download, Copy, ExternalLink, Eye, Check, AlertTriangle } from "lucide-react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Search, Download, Copy, ExternalLink, Eye, Check, AlertTriangle } from 'lucide-react';
 import type { Certificate } from '@/types/certificate';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useContract } from '@/hooks/useContract';
 import { useToast } from "@/components/ui/use-toast";
-import { CertificateSuccess } from "@/components/shared/CertificateSuccess";
 import { CertificatePreview } from "@/components/issue/CertificatePreview";
+import { CertificateDetail } from "@/components/shared/CertificateDetail";
+import { Badge } from "@/components/ui/badge";
+import { CertificateService } from "@/lib/services/certificate-service";
 
 interface HistoryViewProps {
   account: string;
@@ -34,11 +35,142 @@ export function HistoryView({ account }: HistoryViewProps) {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedCertificate, setSelectedCertificate] = useState<Certificate | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [verifyingCertificate, setVerifyingCertificate] = useState(false);
   const [viewingTemplate, setViewingTemplate] = useState<Certificate | null>(null);
+
+  function formatAdditionalDataForDisplay(data?: string): string {
+    if (!data) return '';
+    
+    try {
+      const jsonRegex = /(\{.*\})/;
+      const jsonMatch = data.match(jsonRegex);
+      
+      if (jsonMatch) {
+        const jsonData = JSON.parse(jsonMatch[0]);
+        
+        // Criar um resumo mais conciso
+        const parts = [];
+        
+        if (jsonData.courseName) {
+          parts.push(`Curso: ${jsonData.courseName}`);
+        }
+        
+        if (jsonData.institutionName) {
+          parts.push(`Inst: ${jsonData.institutionName}`);
+        }
+        
+        // Retornar com quebra de linha em vez de pipe
+        return parts.join('\n');
+      }
+    } catch (e) {
+      console.error("Erro ao formatar dados adicionais:", e);
+    }
+    
+    // Truncar com quebra de linha se necessário
+    if (data.length > 50) {
+      return data.substring(0, 50) + '...';
+    }
+    
+    return data;
+  }
+
+  function extractTemplateInfo(certificate: any): any {
+    const defaultInfo = {
+      variation: "1",
+      courseName: certificate.certificateType,
+      signature: "Emissor Autorizado",
+      institutionName: "AvalonCert",
+      template: certificate.certificateType?.toLowerCase().includes('diploma') ? 'diploma' :
+                certificate.certificateType?.toLowerCase().includes('histórico') ? 'history' :
+                certificate.certificateType?.toLowerCase().includes('declaração') ? 'declaration' :
+                certificate.certificateType?.toLowerCase().includes('certificado de frequência') ? 'attendance' :
+                certificate.certificateType?.toLowerCase().includes('certificado de conclusão') ? 'certificate' :
+                certificate.certificateType?.toLowerCase().includes('certificado profissional') ? 'professional' :
+                certificate.certificateType?.toLowerCase().includes('treinamento') ? 'training' :
+                certificate.certificateType?.toLowerCase().includes('participação') ? 'event' :
+                certificate.certificateType?.toLowerCase().includes('laudo') ? 'technical' :
+                certificate.certificateType?.toLowerCase().includes('conformidade') ? 'compliance' :
+                'certificate',
+      suite: certificate.certificateType?.toLowerCase().includes('diploma') ? 'education' :
+             certificate.certificateType?.toLowerCase().includes('histórico') ? 'education' :
+             certificate.certificateType?.toLowerCase().includes('declaração') ? 'education' :
+             certificate.certificateType?.toLowerCase().includes('certificado de frequência') ? 'education' :
+             certificate.certificateType?.toLowerCase().includes('certificado de conclusão') ? 'education' :
+             'corporation',
+      qrPosition: "bottom-right",
+      printType: "digital",
+      additionalText: "",
+      completionDate: certificate.timestamp ? new Date(certificate.timestamp * 1000).toISOString() : new Date().toISOString(),
+      logo: null
+    };
+
+    if (certificate.additionalData) {
+      try {
+        const jsonRegex = /(\{.*\})/;
+        const jsonMatch = certificate.additionalData.match(jsonRegex);
+        if (jsonMatch) {
+          try {
+            const data = JSON.parse(jsonMatch[0]);
+            if (data.completionDate) {
+              defaultInfo.completionDate = data.completionDate;
+            }
+            if (data.logo) {
+              defaultInfo.logo = { name: data.logo };
+            }
+            return { ...defaultInfo, ...data };
+          } catch (e) {
+            console.error("Erro ao analisar JSON:", e);
+          }
+        }
+      } catch (e) {
+        console.error("Erro ao analisar JSON:", e);
+      }
+      const info = { ...defaultInfo };
+      const datePatterns = [
+        /data[:\s]+([\d\/\-]+)/i,
+        /data de conclusão[:\s]+([\d\/\-]+)/i,
+        /(\d{2})\/(\d{2})\/(\d{4})/,
+        /(\d{4})-(\d{2})-(\d{2})/
+      ];
+      for (const pattern of datePatterns) {
+        const dateMatch = certificate.additionalData.match(pattern);
+        if (dateMatch) {
+          try {
+            if (dateMatch.length >= 4) {
+              if (dateMatch[0].includes('/')) {
+                const day = parseInt(dateMatch[1]);
+                const month = parseInt(dateMatch[2]) - 1;
+                const year = parseInt(dateMatch[3]);
+                const dateObj = new Date(year, month, day);
+                info.completionDate = dateObj.toISOString();
+              }
+              else if (dateMatch[0].includes('-')) {
+                info.completionDate = dateMatch[0];
+              }
+            }
+            else if (dateMatch[1].includes('/')) {
+              const dateParts = dateMatch[1].split('/');
+              if (dateParts.length === 3) {
+                const dateObj = new Date(
+                  parseInt(dateParts[2]),
+                  parseInt(dateParts[1]) - 1,
+                  parseInt(dateParts[0])
+                );
+                info.completionDate = dateObj.toISOString();
+              }
+            }
+          } catch (e) {
+            console.error("Erro ao converter data:", e);
+          }
+          break;
+        }
+      }
+      return info;
+    }
+    return defaultInfo;
+  }
 
   useEffect(() => {
     const fetchCertificates = async () => {
@@ -48,7 +180,7 @@ export function HistoryView({ account }: HistoryViewProps) {
       try {
         console.log('Buscando certificados...');
         const events = await contractManager.getCertificateEvents(account);
-        console.log('Eventos recebidos:', events);
+        console.log('Eventos recebidos:', events.length);
         const formattedEvents = events.map(event => ({
           ...event,
           numericId: event.numericId ? event.numericId.toString() : undefined,
@@ -107,11 +239,11 @@ export function HistoryView({ account }: HistoryViewProps) {
       cert.alphanumericId || '',
       cert.certificateType || '',
       cert.category || '',
-      cert.additionalData || '',
+      formatAdditionalDataForDisplay(cert.additionalData) || '',
       cert.timestamp ? format(new Date(cert.timestamp * 1000), 'dd/MM/yyyy HH:mm') : '',
       cert.isValid ? 'Válido' : 'Inválido',
       cert.batchId || '-',
-      cert.issuer || '-',
+      cert.issuer ? `${cert.issuer.slice(0, 6)}...${cert.issuer.slice(-4)}` : '-',
       cert.transactionHash || '-'
     ]);
     const csvContent = [
@@ -155,14 +287,7 @@ export function HistoryView({ account }: HistoryViewProps) {
             ...result
           }));
         }
-        toast({
-          title: "Certificado Verificado",
-          description: result.isValid
-            ? "O certificado é válido e autêntico"
-            : "Atenção: Este certificado foi invalidado",
-          variant: result.isValid ? "success" : "warning"
-        });
-      }
+     }
     } catch (error: any) {
       console.error('Erro na verificação:', error);
       toast({
@@ -181,6 +306,23 @@ export function HistoryView({ account }: HistoryViewProps) {
 
   const handleViewTemplate = (cert: Certificate) => {
     setViewingTemplate(cert);
+  };
+
+  const handleDownloadPdf = async (cert: Certificate) => {
+    try {
+      await CertificateService.generatePDF(cert, cert.transactionHash);
+      toast({
+        title: "PDF Gerado",
+        description: "O PDF do certificado foi gerado com sucesso",
+        variant: "success"
+      });
+    } catch (error) {
+      toast({
+        title: "Erro",
+        description: "Não foi possível gerar o PDF do certificado",
+        variant: "destructive"
+      });
+    }
   };
 
   return (
@@ -227,255 +369,158 @@ export function HistoryView({ account }: HistoryViewProps) {
         </CardHeader>
         <CardContent>
         {loading ? (
-  <div className="flex justify-center items-center h-64">
-    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
-  </div>
-) : certificates.length === 0 ? (
-  <div className="flex justify-center items-center h-32 text-muted-foreground">
-    Nenhum certificado emitido ainda.
-  </div>
-) : (
-  <div className="rounded-md border">
-    <div className="relative w-full">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>ID Numérico</TableHead>
-            <TableHead>ID Alfanumérico</TableHead>
-            <TableHead>Tipo</TableHead>
-            <TableHead>Nome/Categoria</TableHead>
-            <TableHead>Dados Extras</TableHead>
-            <TableHead>Data</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Lote</TableHead>
-            <TableHead>Ações</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filteredCertificates.map((cert) => {
-            const uniqueKey = `${cert.numericId}-${cert.timestamp}-${cert.batchId}`;
-            return (
-              <TableRow key={uniqueKey}>
-                <TableCell>
-                  <div className="flex items-center">
-                    <span className="font-mono">{cert.numericId || 'N/A'}</span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => cert.numericId && copyToClipboard(cert.numericId)}
-                      className="ml-2"
-                    >
-                      {copiedId === cert.numericId ?
-                        <Check className="h-4 w-4 text-green-500" /> :
-                        <Copy className="h-4 w-4" />
-                      }
-                    </Button>
-                  </div>
-                </TableCell>
-                <TableCell>{cert.alphanumericId}</TableCell>
-                <TableCell>{cert.certificateType}</TableCell>
-                <TableCell>{cert.category}</TableCell>
-                <TableCell>{cert.additionalData}</TableCell>
-                <TableCell>
-                  {format(new Date(cert.timestamp! * 1000), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
-                </TableCell>
-                <TableCell>
-                  <span className={`px-2 py-1 rounded-full text-xs ${
-                    cert.isValid
-                      ? 'bg-green-100 text-green-800'
-                      : 'bg-red-100 text-red-800'
-                  }`}>
-                    {cert.isValid ? 'Válido' : 'Inválido'}
-                  </span>
-                </TableCell>
-                <TableCell>{cert.batchId || '-'}</TableCell>
-                <TableCell>
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleShowDetails(cert)}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleViewTemplate(cert)}
-                    >
-                      <Search className="h-4 w-4" />
-                    </Button>
-                    {cert.transactionHash && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => window.open(`https://polygonscan.com/tx/${cert.transactionHash}`, '_blank')}
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
-  </div>
-)}
-        </CardContent>
-      </Card>
-      {/* Modal de detalhes do certificado */}
-      <Dialog open={showDetailsModal} onOpenChange={setShowDetailsModal}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Detalhes do Certificado</DialogTitle>
-          </DialogHeader>
-          {selectedCertificate && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>ID Numérico</Label>
-                  <p className="text-sm font-mono">{selectedCertificate.numericId || 'N/A'}</p>
-                </div>
-                <div>
-                  <Label>ID Alfanumérico</Label>
-                  <p className="text-sm font-mono">{selectedCertificate.alphanumericId}</p>
-                </div>
-                <div>
-                  <Label>Tipo</Label>
-                  <p className="text-sm">{selectedCertificate.certificateType}</p>
-                </div>
-                <div>
-                  <Label>Nome/Categoria</Label>
-                  <p className="text-sm">{selectedCertificate.category}</p>
-                </div>
-                {selectedCertificate.additionalData && (
-                  <div className="col-span-2">
-                    <Label>Dados Extras</Label>
-                    <p className="text-sm">{selectedCertificate.additionalData}</p>
-                  </div>
-                )}
-                <div>
-                  <Label>Data de Emissão</Label>
-                  <p className="text-sm">
-                  {format(new Date(selectedCertificate.timestamp! * 1000), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
-                  </p>
-                </div>
-                <div>
-                  <Label>Status</Label>
-                  <p className="text-sm">
-                    <span className={`px-2 py-1 rounded-full text-xs ${
-                      selectedCertificate.isValid
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-red-100 text-red-800'
-                    }`}>
-                      {selectedCertificate.isValid ? 'Válido' : 'Inválido'}
-                    </span>
-                  </p>
-                </div>
-                <div>
-                  <Label>Emissor</Label>
-                  <p className="text-sm font-mono">
-                    {selectedCertificate.issuer ?
-                      `${selectedCertificate.issuer.slice(0, 6)}...${selectedCertificate.issuer.slice(-4)}` :
-                      'N/A'
-                    }
-                  </p>
-                </div>
-                <div>
-                  <Label>Lote</Label>
-                  <p className="text-sm">{selectedCertificate.batchId || '-'}</p>
-                </div>
-                {selectedCertificate.transactionHash && (
-                  <div className="col-span-2">
-                    <Label>Hash da Transação</Label>
-                    <div className="flex items-center space-x-2">
-                      <p className="text-sm font-mono overflow-hidden text-ellipsis">
-                        {selectedCertificate.transactionHash}
-                      </p>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copyToClipboard(selectedCertificate.transactionHash!)}
-                      >
-                        {copiedId === selectedCertificate.transactionHash ?
-                          <Check className="h-4 w-4 text-green-500" /> :
-                          <Copy className="h-4 w-4" />
-                        }
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => window.open(`https://polygonscan.com/tx/${selectedCertificate.transactionHash}`, '_blank')}
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div className="flex justify-end space-x-2 mt-4">
-                <Button variant="outline" onClick={() => setShowDetailsModal(false)}>
-                  Fechar
-                </Button>
-                <Button
-                  onClick={() => handleVerify(selectedCertificate)}
-                  disabled={verifyingCertificate || !selectedCertificate.numericId}
-                >
-                  {verifyingCertificate ? 'Verificando...' : 'Verificar'}
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Diálogo do CertificateSuccess */}
-      <Dialog 
-        open={!!selectedCertificate} 
-        onOpenChange={() => setSelectedCertificate(null)}
-      >
-        <DialogContent className="max-w-4xl">
-          {selectedCertificate && (
-            <CertificateSuccess
-              certificate={selectedCertificate}
-              transactionHash={selectedCertificate.transactionHash}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Diálogo para mostrar o template */}
-      <Dialog 
-        open={!!viewingTemplate} 
-        onOpenChange={() => setViewingTemplate(null)}
-      >
-        <DialogContent className="max-w-6xl">
-        // Em HistoryView.tsx
-{viewingTemplate && (
-  <div 
-    className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-    onClick={() => setViewingTemplate(null)}
-  >
-    <div 
-      className="bg-white rounded-lg p-4 max-w-6xl w-full mx-auto"
-      onClick={e => e.stopPropagation()}
+          <div className="flex justify-center items-center h-64">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+          </div>
+        ) : certificates.length === 0 ? (
+          <div className="flex justify-center items-center h-32 text-muted-foreground">
+          Nenhum certificado emitido ainda.
+        </div>
+      ) : (
+        <div className="rounded-md border">
+          <div className="relative w-full overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ID Numérico</TableHead>
+                  <TableHead>ID Alfanumérico</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Nome/Categoria</TableHead>
+                  <TableHead>Dados Extras</TableHead>
+                  <TableHead>Data</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Lote</TableHead>
+                  <TableHead>Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredCertificates.map((cert) => {
+                  const uniqueKey = `${cert.numericId}-${cert.timestamp}-${cert.batchId}`;
+                  return (
+                    <TableRow key={uniqueKey}>
+                      <TableCell>
+  <div className="flex items-center space-x-2">
+    <span className="font-mono">{cert.numericId || 'N/A'}</span>
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={() => cert.numericId && copyToClipboard(cert.numericId)}
+      className="h-7 w-7 flex items-center justify-center rounded-md bg-gray-100 hover:bg-gray-200"
+      title="Copiar ID"
     >
-      <CertificatePreview
-        templateData={{
-          // Dados do template
-        }}
-        onClose={() => setViewingTemplate(null)}
-        onSave={() => {}}
-        readOnly={true}
-      />
-    </div>
+      {copiedId === cert.numericId ?
+        <Check className="h-7 w-7 text-green-500" /> :
+        <Copy className="h-7 w-7 text-gray-700" />
+      }
+    </Button>
   </div>
-)}
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+</TableCell>
+                      <TableCell>{cert.alphanumericId}</TableCell>
+                      <TableCell>{cert.certificateType}</TableCell>
+                      <TableCell>{cert.category}</TableCell>
+                      <TableCell className="max-w-xs">
+                        <div className="truncate whitespace-normal break-words">
+                          {formatAdditionalDataForDisplay(cert.additionalData)}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {format(new Date(cert.timestamp! * 1000), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={cert.isValid ? "success" : "destructive"}>
+                          {cert.isValid ? 'Válido' : 'Inválido'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{cert.batchId || '-'}</TableCell>
+                      <TableCell>
+  <div className="flex items-center gap-2">
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={() => handleShowDetails(cert)}
+      title="Ver Detalhes"
+      className="h-8 w-8 flex items-center justify-center rounded-md bg-gray-100 hover:bg-gray-200"
+    >
+      <Eye className="h-5 w-5 text-gray-700" />
+    </Button>
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={() => handleViewTemplate(cert)}
+      title="Ver Template"
+      className="h-8 w-8 flex items-center justify-center rounded-md bg-gray-100 hover:bg-gray-200"
+    >
+      <Search className="h-5 w-5 text-gray-700" />
+    </Button>
+    {cert.transactionHash && (
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => window.open(`https://polygonscan.com/tx/${cert.transactionHash}`, '_blank')}
+        title="Ver na Polygon"
+        className="h-8 w-8 flex items-center justify-center rounded-md bg-gray-100 hover:bg-gray-200"
+      >
+        <ExternalLink className="h-5 w-5 text-gray-700" />
+      </Button>
+    )}
+  </div>
+</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+      </CardContent>
+    </Card>
+    
+    {/* Modal de detalhes do certificado usando o novo componente CertificateDetail */}
+    <Dialog open={!!selectedCertificate} onOpenChange={(open) => !open && setSelectedCertificate(null)}>
+      <DialogContent className="max-w-[700px] max-h-[90vh] overflow-y-auto p-6">
+        {selectedCertificate && (
+          <CertificateDetail
+            certificate={selectedCertificate}
+            onClose={() => setSelectedCertificate(null)}
+            downloadPdf={() => handleDownloadPdf(selectedCertificate)}
+            onViewTemplate={() => {
+              setSelectedCertificate(null);
+              handleViewTemplate(selectedCertificate);
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+
+    {/* Diálogo para mostrar o template */}
+    <Dialog
+      open={!!viewingTemplate}
+      onOpenChange={(open) => !open && setViewingTemplate(null)}
+    >
+      <DialogContent className="max-w-[90vw] p-4">
+        {viewingTemplate && (
+          <CertificatePreview
+            templateData={{
+              ...extractTemplateInfo(viewingTemplate),
+              numericId: viewingTemplate.numericId,
+              alphanumericId: viewingTemplate.alphanumericId,
+              category: viewingTemplate.category,
+              certificateType: viewingTemplate.certificateType,
+              timestamp: viewingTemplate.timestamp,
+              issuer: viewingTemplate.issuer,
+              walletAddress: viewingTemplate.issuer,
+              isValid: viewingTemplate.isValid === undefined ? true : viewingTemplate.isValid,
+              additionalData: viewingTemplate.additionalData
+            }}
+            onClose={() => setViewingTemplate(null)}
+            onSave={() => {}}
+            readOnly={true}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  </div>
+);
 }
+

@@ -8,6 +8,7 @@ interface QRCodeSectionProps {
   numericId: string;
   certificateType: string;
   timestamp: number;
+  size?: number;
 }
 
 export function QRCodeSection({ 

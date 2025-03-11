@@ -26,10 +26,10 @@ const Dialog = React.forwardRef<HTMLDivElement, DialogProps>(
     if (!open) return null;
 
     return (
-      <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center">
+      <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center overflow-auto py-4">
         <div
           ref={ref}
-          className={`relative bg-background rounded-lg shadow-lg ${className}`}
+          className={`relative bg-background rounded-lg ${className}`}
           role="dialog"
           aria-modal="true"
         >
@@ -66,7 +66,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
   ({ children, className = "", ...props }, ref) => (
     <div
       ref={ref}
-      className={`p-6 max-w-lg w-full mx-auto ${className}`}
+      className={`${className}`}
       {...props}
     >
       {children}

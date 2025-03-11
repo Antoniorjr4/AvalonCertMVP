@@ -1,6 +1,8 @@
 // src/components/dashboard/TestCharts.tsx
 import React from 'react';
 import { CertificatesChart, CertificateTypesPie, NetworkStatus } from './DashboardCharts';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ResponsiveContainer } from 'recharts';
 
 export default function TestCharts() {
   // Dados de teste estáticos para os gráficos
@@ -16,7 +18,10 @@ export default function TestCharts() {
     { name: 'Graduação', value: 35 },
     { name: 'Treinamento', value: 25 },
     { name: 'Certificado', value: 20 },
-    { name: 'Laudo', value: 15 }
+    { name: 'Laudo', value: 15 },
+    { name: 'Histórico Escolar', value: 10 },
+    { name: 'Declaração', value: 8 },
+    { name: 'Certificado de Frequência', value: 5 }
   ];
 
   const networkStatus = {
@@ -43,6 +48,20 @@ export default function TestCharts() {
         blockNumber={networkStatus.blockNumber}
         networkName={networkStatus.networkName}
       />
+
+      {/* Exemplo adicional - Gráfico de linha simplificado */}
+      <Card className="h-96">
+        <CardHeader>
+          <CardTitle>Gráfico de Linha Simplificado</CardTitle>
+        </CardHeader>
+        <CardContent className="h-[300px]">
+          <div className="h-full w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <CertificatesChart data={emissionData} />
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
