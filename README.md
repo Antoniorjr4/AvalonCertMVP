@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AvalonCert MVP
 
-## Getting Started
+**Blockchain-based certificate issuance and verification — proof-of-concept.**
 
-First, run the development server:
+AvalonCert is a web application prototype for issuing, verifying, and reviewing the history of digital certificates through a wallet-connected interface.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+> **Project status:** MVP / prototype. This repository documents an implementation, not an independently audited or production-certified system.
+
+## What is implemented in the interface
+
+The current Next.js application includes:
+
+- **Wallet connection** to access the authenticated workspace.
+- **Dashboard** with token balance passed from the contract hook.
+- **Certificate issuance** interface.
+- **Certificate verification** interface.
+- **History** view associated with the connected wallet.
+
+These features are visible in the source code. Successful end-to-end blockchain transactions, deployment status, and security guarantees have **not** been independently verified for this documentation.
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Web framework | Next.js 15, React 19, TypeScript |
+| UI | Tailwind CSS, Radix UI, Lucide |
+| Blockchain integration | ethers.js, wagmi, viem |
+| Data / utilities | Supabase client, React Query, QR code libraries |
+| Hosting compatibility | Vercel / Next.js |
+
+Dependencies indicate technologies available in the project; they do not necessarily mean every dependency is used in the active application.
+
+## Application flow
+
+```text
+Connect wallet
+    |
+    v
+AvalonCert workspace
+    |-- Dashboard
+    |-- Issue certificate
+    |-- Verify certificate
+    `-- Certificate history
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run locally
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Requirements:** Node.js and npm, plus any wallet/provider and environment configuration required by the contract integration.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+git clone https://github.com/Antoniorjr4/AvalonCertMVP.git
+cd AvalonCertMVP
+npm install
+npm run dev
+```
 
-## Learn More
+Open [http://localhost:3000](http://localhost:3000).
 
-To learn more about Next.js, take a look at the following resources:
+> The interface may require a compatible browser wallet, supported network, deployed contracts, and environment variables. Check the integration code before attempting transactions. Never commit private keys, wallet seed phrases, or API secrets.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Repository orientation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `src/app/page.tsx` — primary application interface and navigation.
+- `src/components/dashboard/` — dashboard view.
+- `src/components/issue/` — issuance view.
+- `src/components/verify/` — verification view.
+- `src/components/history/` — certificate history view.
+- `src/hooks/useContract` — wallet and contract integration hook.
 
-## Deploy on Vercel
+Paths above are based on imports in the main application entry point; verify exact filenames and implementation details before extending them.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Verification and limitations
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This is a demonstrable engineering project, but a code repository alone does not establish:
+
+- that a live deployment is currently operational;
+- that contracts have been externally audited;
+- that a certificate is legally valid or tamper-proof outside the stated trust model;
+- that all supported user flows have automated tests.
+
+For a stronger public portfolio, future documentation should include verified contract addresses, network, live demo URL, screenshots, test instructions, and architecture decisions.
+
+## Author
+
+Developed by **Antonio Rufino**.
+
+Explore the source code, implementation choices, and commit history in this repository.
+
+## License
+
+No license is asserted here. Consult the repository for an explicit license file before reusing code.
